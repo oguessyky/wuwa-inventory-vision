@@ -169,6 +169,39 @@ def _snap(text: str, names: list[str] | tuple[str, ...], cutoff: float = 0.5) ->
     return found[0] if found else None
 
 
+#: Among the echoes of the cost (and set) the panel shows, a name too far from every one to snap
+#: snaps when it is this near one of them, and this far nearer than to any other (D388).
+_NEAR = 0.3
+_NEARER = 0.2
+
+
+def echo_name(text: str, cost: int | None, a_set: str | None,
+              echoes: dict[str, dict] | list[str]) -> str | None:
+    """The catalogue's name for an echo panel's name as read; None when none can be told.
+    With what 计算 knows of each echo (its cost, its sets) and the panel's cost read, only the
+    echoes of that cost are its names, and of its set when the set is one of theirs: OCR reads
+    嗞 as 磁, and "阿磁磁" is near no name enough to snap by itself, but among the 1-cost echoes
+    of 轻云出月 it is near 阿嗞嗞 and nothing else -- while a 3-cost "阿磁兽" would not do.
+    Without them, as any name snaps (`_snap`)."""
+    if not text:
+        return None
+    if cost is None or not isinstance(echoes, dict):
+        return _snap(text, list(echoes))
+    pool = [n for n, e in echoes.items() if (e or {}).get("cost") == cost]
+    in_set = [n for n in pool if a_set in ((echoes[n] or {}).get("sets") or [])]
+    found = _snap(text, pool)
+    if found:
+        return found
+    plain = text.replace("・", "·").replace(".", "·")
+    ranked = sorted(((difflib.SequenceMatcher(None, plain, n).ratio(), n)
+                     for n in in_set or pool), reverse=True)
+    if not ranked or ranked[0][0] < _NEAR:
+        return None
+    if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < _NEARER:
+        return None
+    return ranked[0][1]
+
+
 def _value(text: str) -> tuple[float, bool] | None:
     found = _NUMBER.search(text.replace(",", ""))
     if not found:
@@ -259,7 +292,7 @@ def read(
     rgb: np.ndarray,
     *,
     names: dict[str, int] | None = None,
-    echoes: list[str] | None = None,
+    echoes: list[str] | dict[str, dict] | None = None,
     sets: list[str] | None = None,
     weapons: list[str] | None = None,
     kind: str | None = None,
@@ -473,7 +506,8 @@ def _weapon(rgb: np.ndarray, weapons: list[str]) -> dict:
     }
 
 
-def _echo(rgb: np.ndarray, names: dict[str, int], echoes: list[str], sets: list[str]) -> dict:
+def _echo(rgb: np.ndarray, names: dict[str, int], echoes: list[str] | dict[str, dict],
+          sets: list[str]) -> dict:
     lines = _lines(rgb, 0.64, 0.1, 0.0, 0.92, from_right=True)
     skill_at = next((line.y0 for line in lines if "声骸技能" in line.text), 9.0)
     # "+25", or with a stray mark after it as OCR reads one at times ("+25_", the live scan)
@@ -524,7 +558,7 @@ def _echo(rgb: np.ndarray, names: dict[str, int], echoes: list[str], sets: list[
         level, named = int(joined.group(1)), named[: joined.start()]
     return {
         "kind": "echo",
-        "name": (_snap(named, echoes) or named) if named else None,
+        "name": (echo_name(named, cost, set_name, echoes) or named) if named else None,
         "level": level,
         "cost": cost,
         "main": rows[:2],

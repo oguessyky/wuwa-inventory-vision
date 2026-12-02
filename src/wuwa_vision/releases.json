@@ -2,6 +2,23 @@
  "about": "Every release, newest first, and what it changed on each side: the scanner and the server (PLAN.md D197, D217; the server was the home before 1.2.0, D225 -- the key stays \"home\", which every scanner since 1.1.1 reads). versions.py reads it, and the help site builds its page of every version from it. An entry may say `no_download` (why it is not offered on the help site's page of versions, and which version to `use` instead) and `needs_server` (the oldest server its scanner syncs with, from tools/sync_pairs.py; left out, every server).",
  "releases": [
   {
+   "version": "1.4.11",
+   "date": "2026-12-02",
+   "scanner": [
+    {
+     "zh": "修复：在共鸣者的单个声骸画面，左边一列声骸槽里选中的那一格（金色圈和箭头）现在会被读出来，和这个声骸一起记下它在第几格。以前只读右边的面板，像莉莉的心傀·怒和心傀·恐这种只换了颜色的同款声骸，两个都点了也分不出谁在第 4 格、谁在第 5 格，两格都显示「?」；现在各自放进自己的格子。另外，面板上的名字读错一个字时（例如阿嗞嗞读成「阿磁磁」），会在同费用、同套装的声骸里找回正确的名字，那一格不再停在「未读详情」",
+     "en": "fixed: on a resonator's single-echo screen, the slot selected in the column on the left (the gold ring, and the arrow) is now read and kept with the echo. Only the panel on the right was read, so two echoes drawn alike in other colours, like 莉莉's 心傀·怒 and 心傀·恐, could not be told apart: with both clicked, slots 4 and 5 both stayed \"?\". Each now goes to its own slot. And a name the panel reads with one character wrong (阿嗞嗞 read as \"阿磁磁\") is now found among the echoes of its cost and set, so its slot no longer stays 未读详情"
+    }
+   ],
+   "home": [
+    {
+     "zh": "计算 按扫描记下的格子摆放声骸：只换了颜色的同款声骸各自放进自己的格子，名字读错的声骸也放进它被点开时所在的那一格（需要 1.4.11 的扫描器把那些声骸再点一次）",
+     "en": "计算 places echoes by the slot the scan read each one in: echoes drawn alike in other colours each go to their own slot, and one whose name was misread goes to the slot it was clicked in (with a 1.4.11 scanner, those echoes clicked again)"
+    }
+   ],
+   "needs_server": "1.4.0"
+  },
+  {
    "version": "1.4.10",
    "date": "2026-12-02",
    "scanner": [

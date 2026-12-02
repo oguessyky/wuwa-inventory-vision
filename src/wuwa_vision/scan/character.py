@@ -20,6 +20,7 @@ from ..echo_slots import place, slots_of
 from ..ocr import character
 from ..store.db import Store
 from .echo_arc import EchoArt, read_slots
+from .echo_column import selected_slot
 from .portraits import ROVER, Column, Portraits, column, plain, same_selection
 
 
@@ -92,7 +93,9 @@ def _lists() -> dict:
     if data:
         return {
             "names": {n: r.get("element") for n, r in data["roles"].items()},
-            "echoes": list(data.get("echoes") or {}),
+            # each with its cost and sets: a misread name snaps among its cost and set (D388)
+            "echoes": {n: {"cost": e.get("cost"), "sets": list(e.get("sets") or [])}
+                       for n, e in (data.get("echoes") or {}).items()},
             "sets": list(data.get("sets") or {}),
             "weapons": list(data.get("weapons") or {}),
         }
@@ -325,6 +328,11 @@ class CharacterScreens:
         sure = False               # whose said by a portrait surely someone's, known
         if said["kind"] == "echo":
             self._panel = _thumb(rgb)
+            # which of their slots it sits in: the one ringed in the column (D388)
+            slot = selected_slot(rgb)
+            said = {k: v for k, v in said.items() if k != "slot"}
+            if slot is not None:
+                said["slot"] = slot
             holder = said.get("holder")
             if holder and plain(holder) == ROVER:
                 # the panel says 漂泊者, not which: the 漂泊者 on screen's form (D370)

@@ -28,14 +28,33 @@ def _level_fits(slot: dict, read: dict) -> bool:
     return slot.get("level") is None or read.get("level") == slot.get("level")
 
 
+def _fits(slot: dict, read: dict) -> bool:
+    """The read could be the echo in the slot: its cost, its set and its level (D377)."""
+    return ((slot.get("cost") is None or read.get("cost") == slot.get("cost"))
+            and (slot.get("set") is None or read.get("set") == slot.get("set"))
+            and _level_fits(slot, read))
+
+
 def place(slots: list[dict], reads: list[dict]) -> list[dict]:
     """The slots that hold an echo, in the arc's order, each filled: `read` the echo read that is
-    it (`reads` newest first), or None and `unread`. A surely named slot takes its echo's newest
-    read at its level; an unsure one the one read of its cost, set and level no other slot took or
-    names. Reads no slot takes are not theirs any more, and are left out."""
+    it (`reads` newest first), or None and `unread`.
+    - A surely named slot takes its echo's newest read at its level; with none, the newest read
+      the echo's own screen said was in that slot (`slot`, D388), when it fits the slot.
+    - An unsure one takes the newest read said to be in it that fits it (D388); else the one read
+      of its cost, set and level no other slot took or names.
+    Reads no slot takes are not theirs any more, and are left out."""
     held = [s for s in slots if not s.get("empty")]
     out: dict[int, dict] = {}
     used: set[int] = set()
+    named = [s["echo"] for s in held if s.get("echo")]
+
+    def said_for(slot: dict) -> int | None:
+        # the newest read whose screen ringed this slot, of no echo another slot names
+        others = [s["echo"] for s in held if s.get("echo") and s["slot"] != slot["slot"]]
+        return next((i for i, r in enumerate(reads) if i not in used
+                     and r.get("slot") == slot["slot"] and _fits(slot, r)
+                     and not any(same_echo(r.get("name"), n) for n in others)), None)
+
     for slot in held:
         if slot.get("echo") is None:
             continue
@@ -43,16 +62,28 @@ def place(slots: list[dict], reads: list[dict]) -> list[dict]:
                       and same_echo(r.get("name"), slot["echo"]) and _level_fits(slot, r)), None)
         if found is not None:
             used.add(found)
-        out[slot["slot"]] = _filled(slot, reads[found] if found is not None else None)
-    named = [s["echo"] for s in held if s.get("echo")]
+            out[slot["slot"]] = _filled(slot, reads[found])
     for slot in held:
-        if slot.get("echo") is not None:
+        if slot.get("echo") is None or slot["slot"] in out:
+            continue
+        # its name misread on its own screen, which said this slot: under the arc's name
+        found = said_for(slot)
+        if found is not None:
+            used.add(found)
+            out[slot["slot"]] = {**_filled(slot, reads[found]), "echo": slot["echo"]}
+        else:
+            out[slot["slot"]] = _filled(slot, None)
+    unsure = [s for s in held if s.get("echo") is None]
+    for slot in unsure:
+        found = said_for(slot)
+        if found is not None:
+            used.add(found)
+            out[slot["slot"]] = _filled(slot, reads[found])
+    for slot in unsure:
+        if slot["slot"] in out:
             continue
         fits = [i for i, r in enumerate(reads) if i not in used
-                and not any(same_echo(r.get("name"), n) for n in named)
-                and (slot.get("cost") is None or r.get("cost") == slot.get("cost"))
-                and (slot.get("set") is None or r.get("set") == slot.get("set"))
-                and _level_fits(slot, r)]
+                and not any(same_echo(r.get("name"), n) for n in named) and _fits(slot, r)]
         # the same echo read twice is one: the newest of it
         names = {(reads[i].get("name") or "").removeprefix(VARIANT) for i in fits}
         found = fits[0] if len(names) == 1 else None
