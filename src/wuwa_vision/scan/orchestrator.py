@@ -270,6 +270,18 @@ def _panel_agrees(
     return stack_matches(count, panel.owned)
 
 
+def _panel_in_names(panel: Panel, holders: Holders | None) -> Panel:
+    """The panel with its "X装配中" put in the names the faces carry (D387).
+
+    The face of 血誓盟约's holder is named 漂泊者; the panel prints "漂泊者：气动", and held
+    against the face as read, it refused every click on the player's weapons. Words that name
+    no resonator -- a 咲 the OCR cannot spell -- have no say, as a face with no name has none.
+    """
+    if holders is None or panel.holder is None:
+        return panel
+    return replace(panel, holder=holders.who(panel.holder))
+
+
 #: The most one tile holds. Above it an item splits into full stacks plus one
 #: remainder tile, and `拥有` is their TOTAL: live, 特级调谐器 拥有 24629 showed as
 #: tiles of 9999, 9999 and 4631 (D39).
@@ -1112,6 +1124,7 @@ def run_live_scan(
             fixed = aliases.get(read_name) or snap(read_name, catalogue_names())
             if fixed != read_name:
                 panel = (panel[0], replace(panel[1], name=fixed))
+            panel = (panel[0], _panel_in_names(panel[1], holders))
         if aliases:
             for item in tab.stitcher.items.values():
                 if item.item_name in aliases:

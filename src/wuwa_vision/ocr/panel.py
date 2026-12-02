@@ -44,8 +44,15 @@ _OWNED = re.compile(r"拥有\s*[:：]?\s*(\d+)")
 _LEVEL = re.compile(r"等级\s*[:：]?\s*(\d{1,3})\s*/\s*(\d{1,3})")
 #: "1阶 寂静": the 谐振阶数 the tile also shows.
 _RANK = re.compile(r"(?<!\d)([1-5])\s*阶")
-#: "达妮娅装配中": who has this weapon equipped, in the game's own words (D64).
-_HOLDER = re.compile(r"([一-鿿·]{2,10})\s*装\s*配\s*中")
+#: "达妮娅装配中": who has this weapon equipped, in the game's own words (D64). The player's
+#: line is "漂泊者：气动装配中", so the colon is part of the name, not where it ends (D387).
+_HOLDER = re.compile(r"([一-鿿·：:]{2,12})\s*装\s*配\s*中")
+
+
+def holder_in(text: str) -> str | None:
+    """The X in a line reading "X装配中", as printed; None when the line is not one."""
+    match = _HOLDER.search(text.replace(" ", ""))
+    return match.group(1) if match else None
 #: The panel's name/category/owned block sits in the upper part of the window.
 PANEL_BOTTOM = 0.50
 #: A CJK line read below this confidence cannot be the name or category.
@@ -159,9 +166,9 @@ def read_holder(rgb: np.ndarray, tile_boxes: list[tuple[int, int, int, int]]) ->
     for _, text, conf in _read_down_to_owned(crop):
         if conf < MIN_LINE_CONFIDENCE:
             continue
-        match = _HOLDER.search(text.replace(" ", ""))
-        if match:
-            return match.group(1)
+        holder = holder_in(text)
+        if holder:
+            return holder
     return None
 
 

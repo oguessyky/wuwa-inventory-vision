@@ -2,6 +2,18 @@
  "about": "Every release, newest first, and what it changed on each side: the scanner and the server (PLAN.md D197, D217; the server was the home before 1.2.0, D225 -- the key stays \"home\", which every scanner since 1.1.1 reads). versions.py reads it, and the help site builds its page of every version from it. An entry may say `no_download` (why it is not offered on the help site's page of versions, and which version to `use` instead) and `needs_server` (the oldest server its scanner syncs with, from tools/sync_pairs.py; left out, every server).",
  "releases": [
   {
+   "version": "1.4.10",
+   "date": "2026-12-02",
+   "scanner": [
+    {
+     "zh": "修复：「武器」页点了漂泊者装备的武器（例如血誓盟约）后，扫描一直说「读到了…但还没能对上选中的格子」，名字始终记不上。面板上写的是「漂泊者：气动装配中」，以前只取到「气动」，和头像的名字「漂泊者」对不上就被拒绝；现在整行读出并对应到共鸣者的名字。OCR 认不出的名字（例如千咲的「咲」）也不再挡住点击。要求点一下分辨「长得一样」的武器时，这一下现在能记上了",
+     "en": "fixed: on the 武器 tab, a click on a weapon the 漂泊者 holds (血誓盟约, say) kept saying \"read … but could not match it to the selected tile yet\", and the name never attached. The panel says \"漂泊者：气动装配中\"; only 气动 was taken, which is not the face's name 漂泊者, so the click was refused. The line is now read whole and put in the resonators' names, and a name the OCR cannot spell (千咲's 咲) no longer blocks a click. When the scan asks for a click to tell look-alike weapons apart, that click now lands"
+    }
+   ],
+   "home": [],
+   "needs_server": "1.4.0"
+  },
+  {
    "version": "1.4.9",
    "date": "2026-11-25",
    "scanner": [

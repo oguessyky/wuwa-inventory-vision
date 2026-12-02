@@ -217,22 +217,33 @@ class Holders:
         The game's own words, so this is not a guess -- but OCR is, so the read is
         snapped onto the reference names and dropped if it lands nowhere near one.
         """
-        if not key or not read:
+        if not key:
             return None
-        from .names import snap
-
-        name = snap(read.strip(), self._names)
-        if name not in self._names:
+        name = self.who(read)
+        if name is None:
             return None
-        if name.startswith(ROVER):
-            # whichever of the eight forms the panel names, the holder is 漂泊者,
-            # as the picker has it (D72, D103)
-            name = ROVER
         known = self._face_names[self._faces.index(key)] if key in self._faces else None
         if known != name:
             self.store.set_holder_name(key, name)
             self._load_faces()
         return name
+
+    def who(self, read: str | None) -> str | None:
+        """The resonator a panel's "X装配中" names, in the names the faces carry; None when
+        the words are nobody's name (D387).
+
+        OCR, so snapped onto the reference names (D64), and whichever of the player's forms
+        it names ("漂泊者：气动"), the holder is 漂泊者, as the picker has it (D72, D103).
+        """
+        text = (read or "").strip().strip("：:· ")
+        if not text or not self._names:
+            return None
+        if text.startswith(ROVER):
+            return ROVER
+        from .names import snap
+
+        name = snap(text, self._names)
+        return name if name in self._names else None
 
     # -------------------------------------------------------------- reading
 
