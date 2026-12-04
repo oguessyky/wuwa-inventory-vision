@@ -1891,10 +1891,14 @@ def _main_app(db_path: Path, home_key: str | None = None) -> FastAPI:
         known = known or {"from": []}
         changed = calc_mod.edited(setup, known)
         game = known.get("panel") if calc_mod.panel_holds(changed) else None
+        result = calc_mod.compute(data, setup, name, game=game)
+        # each stat of the game's panel, whether the panel as the game draws it is the same; none
+        # once the setup is not the one the panel was read from (D389)
+        result["game_same"] = calc_mod.agrees(result["shown"], game) if game else None
         return {"name": name, "saved": saved, "setup": setup, "known": known, "edited": changed,
                 "tuned": calc_mod.own_changes(data, name, setup),
                 "default_enemy": calc_mod.default_setup(data, name)["enemy"],
-                "result": calc_mod.compute(data, setup, name, game=game)}
+                "result": result}
 
     def calc_known_at(data: dict, found: str, asked: str) -> dict:
         """What is known of them, and when the scan read them and the setup was kept (D270)."""

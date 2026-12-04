@@ -772,6 +772,13 @@ def timing(text: str, effects: list[dict]) -> list[dict]:
     once (an intro, an outro, 共鸣解放), whether switching out or a count ends its stacks
     (`switch`, `clears`), how fast they come (`rate` a second) and, for one that needs its stacks
     full, how many (`full_only`). Each effect is found by its number in its own sentence."""
+    sentences, where = _said_in(text, effects)
+    return [_timing_at(sentences, i) for i in where]
+
+
+def _said_in(text: str, effects: list[dict]) -> tuple[list[str], list[int]]:
+    """A buff's words cut into sentences, and the one each effect is said in: found by its number,
+    in order; one whose number is not there is taken as said where the last one was."""
     sentences = [s for s in re.split(r"(?<=[。；;\n])", text or "") if s.strip()]
     used: dict[tuple[int, str], int] = {}
     at = 0
@@ -786,8 +793,8 @@ def timing(text: str, effects: list[dict]) -> list[dict]:
         if found is not None:
             used[(found, mark)] = used.get((found, mark), 0) + 1
             at = found
-        out.append(_timing_at(sentences, found if found is not None else at))
-    return out
+        out.append(found if found is not None else at)
+    return sentences, out
 
 
 def _timing_at(sentences: list[str], i: int) -> dict:
@@ -1108,6 +1115,62 @@ def panel(data: dict, setup: dict, echoes: list | None = None) -> dict:
     return out
 
 
+#: What makes an effect wait for something (D389): a moment, a state, a stack, the team.
+_ASKS = ("时", "后", "期间", "状态", "处于", "内", "若", "每", "持续", "当", "队伍", "附近",
+         "登场", "叠加", "层")
+#: What a main echo's buff asks that holding it as the main echo already is.
+_AS_MAIN = re.compile(r"在?首位装配该声骸(技能)?时，?")
+#: An effect that is not for the resonator's own panel whatever its words say.
+_SCOPED = ("when", "kind", "skill", "effect", "team", "others", "needs", "element", "per_stack")
+#: Whose passives the game's panel can hold: not a teammate's gift, a 全息's, or 集谐响应's.
+_DRAWN_FROM = ("set", "weapon", "echo", "inherent", "chain")
+
+
+def _plain(buff: dict) -> list[bool]:
+    """Which of a buff's effects ask for nothing (D389): no condition read into it, and a sentence
+    of its own that waits for nothing -- what the game's 属性详情 draws."""
+    sentences, where = _said_in(buff.get("text") or "", buff.get("effects") or [])
+    out = []
+    for effect, i in zip(buff.get("effects") or [], where, strict=True):
+        said = _AS_MAIN.sub("", sentences[i] if i < len(sentences) else "")
+        out.append(not any(effect.get(k) for k in _SCOPED)
+                   and float(effect.get("uptime", 1.0)) >= 1.0
+                   and not any(w in said for w in _ASKS))
+    return out
+
+
+def shown(data: dict, setup: dict, name: str) -> dict:
+    """The resonator's panel as the game's 属性详情 draws it (D389): every stat that is always
+    there -- the echoes, the weapon, the nodes, a 2-piece -- and of the passives only what asks
+    for nothing. The page's switches and buffs typed by hand are not the game's."""
+    setup = {**setup, "_role": name}
+    listed = _of_mode(available(data, name, {**setup, "_given": []}), mode_of(data, name, setup))
+    buffs: dict[str, float] = {}
+    for buff in listed:
+        if buff.get("always") or buff["source"] not in _DRAWN_FROM:
+            continue
+        for effect, plain in zip(buff["effects"], _plain(buff), strict=True):
+            if plain and effect["stat"] not in _ENEMY | _ENERGY:
+                buffs[effect["stat"]] = buffs.get(effect["stat"], 0.0) + float(effect["value"])
+    return panel(data, {**setup, "buffs": buffs})
+
+
+def agrees(worked: dict, game: dict | None) -> dict[str, bool]:
+    """Each stat of the game's panel, whether the worked one is the same (D389): HP, ATK and DEF
+    within 0.2% -- the game rounds down, and its sums land a few points under ours -- a share to
+    the 0.1% it shows."""
+    out: dict[str, bool] = {}
+    for key, value in (game or {}).items():
+        if key not in worked or value is None:
+            continue
+        have, want = float(worked[key]), float(value)
+        if key in ("hp", "atk", "def"):
+            out[key] = abs(have - want) <= max(1.0, 0.002 * want)
+        else:
+            out[key] = abs(have - want) <= 0.001 + 1e-9
+    return out
+
+
 def _only_role(data: dict, setup: dict) -> dict:
     return data["roles"][setup["role"]] if setup.get("role") else next(iter(data["roles"].values()))
 
@@ -1378,6 +1441,8 @@ def compute(
         "mode": mode_of(data, role_name, setup),
         "kind": kind_of(data, role_name, setup),
         "field": field_of(data, role_name, setup),
+        # the panel as the game draws it, for the game's own numbers beside the card (D389)
+        "shown": shown(data, setup, role_name),
         "grade": _graded(data, role_name, setup, typed, game) if _grade else None,
         "rates": [rate_echo(data, role_name, e, setup) for e in setup.get("echoes") or []]
         if _grade

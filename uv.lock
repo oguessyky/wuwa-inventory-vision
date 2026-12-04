@@ -1304,7 +1304,7 @@ wheels = [
 
 [[package]]
 name = "wuwa-vision"
-version = "1.4.11"
+version = "1.4.12"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

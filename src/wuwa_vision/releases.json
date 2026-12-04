@@ -2,6 +2,18 @@
  "about": "Every release, newest first, and what it changed on each side: the scanner and the server (PLAN.md D197, D217; the server was the home before 1.2.0, D225 -- the key stays \"home\", which every scanner since 1.1.1 reads). versions.py reads it, and the help site builds its page of every version from it. An entry may say `no_download` (why it is not offered on the help site's page of versions, and which version to `use` instead) and `needs_server` (the oldest server its scanner syncs with, from tools/sync_pairs.py; left out, every server).",
  "releases": [
   {
+   "version": "1.4.12",
+   "date": "2026-12-04",
+   "scanner": [],
+   "home": [
+    {
+     "zh": "计算 每项数值下的「游戏」现在和游戏属性详情画出来的面板比：只算一直生效的加成（武器、声骸、套装两件、技能节点，以及不需要任何条件的被动），不算页面上开着的增益和手动增益，并按游戏的取整放宽 HP、攻击、防御 0.2%。对得上打勾；对不上时显示红色，并在下面写出算出来的数值；配置改过、和扫描时不一样时变成灰色，不作比较。以前开着增益时（例如长路启航之星五件的暴击）几乎每一项都是红的，扫描和计算其实是一致的",
+     "en": "计算's 游戏 line under each stat is now checked against the panel as the game's 属性详情 draws it: only what is always on (weapon, echoes, 2-piece, stat nodes, and passives that ask for nothing), never the buffs switched on or typed on the page, with HP, ATK and DEF allowed the game's rounding (0.2%). A stat that agrees is ticked; one that does not is red, with the worked number under it; once the setup was changed from what the scan read, the line is grey and judges nothing. Before, with buffs on (长路启航之星's 5-piece crit, say) nearly every stat was red although the scan and the calculation agreed"
+    }
+   ],
+   "needs_server": "1.4.0"
+  },
+  {
    "version": "1.4.11",
    "date": "2026-12-02",
    "scanner": [
